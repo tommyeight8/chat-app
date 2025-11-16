@@ -57,21 +57,6 @@ const ChatList = () => {
 
             {/* Chat Info */}
             <div className="flex-1 min-w-0 text-left">
-              <div className="flex items-center justify-between mb-1">
-                <h3
-                  className={`font-semibold truncate ${
-                    hasUnread ? "text-gray-900" : "text-gray-700"
-                  }`}
-                >
-                  {chat.user.fullname}
-                </h3>
-                {chat.lastMessage && (
-                  <span className="text-xs text-gray-500 flex-shrink-0 ml-2">
-                    {formatDistanceToNow(chat.lastMessage.createdAt)}
-                  </span>
-                )}
-              </div>
-
               {/* Last Message Preview */}
               {chat.lastMessage && (
                 <div className="flex items-center justify-between">

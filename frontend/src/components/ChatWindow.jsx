@@ -1,11 +1,10 @@
-// frontend/src/components/ChatWindow.jsx (UPDATED WITH TYPING & ONLINE STATUS)
-// Replace your existing ChatWindow.jsx with this
-
+// frontend/src/components/ChatWindow.jsx
 import { useEffect, useRef } from "react";
 import { useMessages } from "../context/MessageContext";
 import { useAuth } from "../context/AuthContext";
 import MessageBubble from "./MessageBubble";
 import MessageInput from "./MessageInput";
+import socketService from "../services/socket";
 
 const ChatWindow = () => {
   const {
@@ -19,7 +18,6 @@ const ChatWindow = () => {
   const { user } = useAuth();
   const messagesEndRef = useRef(null);
 
-  // Scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
@@ -32,7 +30,6 @@ const ChatWindow = () => {
     <div className="flex-1 flex flex-col bg-white h-screen">
       {/* Header */}
       <div className="p-4 border-b border-gray-200 flex items-center gap-3 bg-white flex-shrink-0">
-        {/* Back button for mobile */}
         <button
           onClick={clearCurrentChat}
           className="md:hidden text-gray-600 hover:text-gray-900"
@@ -52,7 +49,6 @@ const ChatWindow = () => {
           </svg>
         </button>
 
-        {/* User Avatar with Online Indicator */}
         <div className="relative">
           {currentChat.avatar ? (
             <img
@@ -65,13 +61,12 @@ const ChatWindow = () => {
               {currentChat.fullname.charAt(0).toUpperCase()}
             </div>
           )}
-          {/* Online Status Dot */}
+
           {userOnline && (
             <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
           )}
         </div>
 
-        {/* User Info */}
         <div>
           <h2 className="font-semibold text-gray-900">
             {currentChat.fullname}
@@ -108,13 +103,28 @@ const ChatWindow = () => {
               key={message._id}
               message={message}
               isOwnMessage={message.senderId === user?.id}
+              currentChat={currentChat}
+              user={user}
             />
           ))
         )}
 
-        {/* Typing Indicator */}
         {isTyping && (
-          <div className="flex justify-start">
+          <div className="flex items-end gap-2">
+            <div className="flex-shrink-0">
+              {currentChat.avatar ? (
+                <img
+                  src={currentChat.avatar}
+                  alt={currentChat.fullname}
+                  className="w-8 h-8 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center text-white text-sm font-semibold">
+                  {currentChat.fullname.charAt(0).toUpperCase()}
+                </div>
+              )}
+            </div>
+
             <div className="bg-white rounded-2xl rounded-bl-none px-4 py-3 shadow-sm">
               <div className="flex space-x-2">
                 <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
@@ -134,12 +144,11 @@ const ChatWindow = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Message Input */}
+      {/* Input */}
       <div className="flex-shrink-0">
         <MessageInput receiverId={currentChat._id} />
       </div>
     </div>
   );
 };
-
 export default ChatWindow;

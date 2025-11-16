@@ -1,4 +1,4 @@
-// frontend/src/components/MessageInput.jsx (UPDATED WITH TYPING INDICATORS)
+// frontend/src/components/MessageInput.jsx (FIXED - DEBOUNCED VERSION)
 // Replace your existing MessageInput.jsx with this
 
 import { useState, useRef, useEffect } from "react";
@@ -10,7 +10,11 @@ const MessageInput = ({ receiverId }) => {
   const [imagePreview, setImagePreview] = useState(null);
   const [sending, setSending] = useState(false);
   const fileInputRef = useRef(null);
+
+  // Typing indicator refs
   const typingTimeoutRef = useRef(null);
+  const isTypingRef = useRef(false); // ← NEW: Track if we're already typing
+
   const { sendMessage, sendImageMessage, emitTyping, emitStopTyping } =
     useMessages();
 
@@ -19,7 +23,11 @@ const MessageInput = ({ receiverId }) => {
     return () => {
       if (typingTimeoutRef.current) {
         clearTimeout(typingTimeoutRef.current);
+      }
+      // Stop typing when component unmounts
+      if (isTypingRef.current) {
         emitStopTyping();
+        isTypingRef.current = false;
       }
     };
   }, [emitStopTyping]);
@@ -55,17 +63,36 @@ const MessageInput = ({ receiverId }) => {
   const handleTextChange = (e) => {
     setText(e.target.value);
 
-    // Emit typing indicator
-    emitTyping();
+    // Only send typing indicator if there's text
+    if (!e.target.value.trim()) {
+      // If text is empty and we were typing, stop typing
+      if (isTypingRef.current) {
+        emitStopTyping();
+        isTypingRef.current = false;
+        if (typingTimeoutRef.current) {
+          clearTimeout(typingTimeoutRef.current);
+        }
+      }
+      return;
+    }
+
+    // ✅ FIX: Only emit typing ONCE when starting to type
+    if (!isTypingRef.current) {
+      console.log("⌨️  Started typing to:", receiverId);
+      emitTyping();
+      isTypingRef.current = true;
+    }
 
     // Clear previous timeout
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
     }
 
-    // Stop typing after 2 seconds of inactivity
+    // ✅ FIX: Stop typing after 2 seconds of inactivity
     typingTimeoutRef.current = setTimeout(() => {
+      console.log("✋ Stopped typing to:", receiverId);
       emitStopTyping();
+      isTypingRef.current = false;
     }, 2000);
   };
 
@@ -76,8 +103,12 @@ const MessageInput = ({ receiverId }) => {
 
     setSending(true);
 
-    // Stop typing indicator
-    emitStopTyping();
+    // ✅ FIX: Stop typing indicator immediately when sending
+    if (isTypingRef.current) {
+      emitStopTyping();
+      isTypingRef.current = false;
+    }
+
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
     }

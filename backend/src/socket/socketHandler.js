@@ -151,6 +151,22 @@ export const initializeSocket = (httpServer) => {
 
         console.log(`📖 Marking messages as read: ${senderId} → ${userId}`);
 
+        // ✅ Find and log messages BEFORE update
+        const messagesToUpdate = await Message.find({
+          senderId: senderId,
+          receiverId: userId,
+          read: false,
+        });
+
+        console.log(
+          `📋 Found ${messagesToUpdate.length} unread messages to mark:`,
+          messagesToUpdate.map((m) => ({
+            id: m._id.toString(),
+            text: m.text?.substring(0, 20),
+            read: m.read,
+          }))
+        );
+
         // Update all unread messages from this sender
         const result = await Message.updateMany(
           {
@@ -165,7 +181,23 @@ export const initializeSocket = (httpServer) => {
 
         console.log(`✅ Marked ${result.modifiedCount} messages as read`);
 
+        // ✅ Verify update worked
+        const verifyMessages = await Message.find({
+          senderId: senderId,
+          receiverId: userId,
+        });
+
+        console.log(
+          `🔍 Verification - all messages from ${senderId}:`,
+          verifyMessages.map((m) => ({
+            id: m._id.toString(),
+            text: m.text?.substring(0, 20),
+            read: m.read,
+          }))
+        );
+
         // Notify sender that messages were read
+        console.log(`📤 Emitting messages_read to ${senderId}`);
         io.to(senderId).emit("messages_read", {
           readBy: userId,
           count: result.modifiedCount,

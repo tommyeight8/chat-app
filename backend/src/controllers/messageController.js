@@ -45,13 +45,14 @@ export const getChatPartners = async (req, res) => {
             $cond: [{ $eq: ["$senderId", myId] }, "$receiverId", "$senderId"],
           },
           lastMessage: { $first: "$$ROOT" },
+          // ✅ FIXED: Count unread messages correctly
           unreadCount: {
             $sum: {
               $cond: [
                 {
                   $and: [
-                    { $eq: ["$receiverId", myId] },
-                    { $eq: ["$read", false] },
+                    { $eq: ["$receiverId", myId] }, // Messages TO me
+                    { $eq: ["$read", false] }, // That are unread
                   ],
                 },
                 1,
@@ -91,11 +92,19 @@ export const getChatPartners = async (req, res) => {
             text: "$lastMessage.text",
             image: "$lastMessage.image",
             createdAt: "$lastMessage.createdAt",
+            senderId: "$lastMessage.senderId", // ✅ Add this
+            receiverId: "$lastMessage.receiverId", // ✅ Add this
           },
           unreadCount: 1,
         },
       },
     ]);
+
+    // ✅ Add logging to debug
+    console.log("📬 Chat partners loaded:");
+    chatPartners.forEach((chat) => {
+      console.log(`  - ${chat.user.fullname}: ${chat.unreadCount} unread`);
+    });
 
     res.status(200).json({
       success: true,
@@ -107,6 +116,52 @@ export const getChatPartners = async (req, res) => {
   }
 };
 
+// GET /api/messages/:id - Get messages with a specific user
+// export const getMessages = async (req, res) => {
+//   try {
+//     const { id: otherUserId } = req.params;
+//     const myId = req.user._id;
+
+//     // Verify the other user exists
+//     const otherUser = await User.findById(otherUserId).select(
+//       "fullname avatar"
+//     );
+//     if (!otherUser) {
+//       return res.status(404).json({ message: "User not found" });
+//     }
+
+//     // Get all messages between these two users
+//     const messages = await Message.find({
+//       $or: [
+//         { senderId: myId, receiverId: otherUserId },
+//         { senderId: otherUserId, receiverId: myId },
+//       ],
+//     })
+//       .sort({ createdAt: 1 }) // Oldest first
+//       .lean();
+
+//     // Optional: Mark messages as read
+//     await Message.updateMany(
+//       {
+//         senderId: otherUserId,
+//         receiverId: myId,
+//         read: false,
+//       },
+//       {
+//         $set: { read: true },
+//       }
+//     );
+
+//     res.status(200).json({
+//       success: true,
+//       messages,
+//       user: otherUser,
+//     });
+//   } catch (error) {
+//     console.error("❌ Get messages error:", error.message);
+//     res.status(500).json({ message: "Internal server error" });
+//   }
+// };
 // GET /api/messages/:id - Get messages with a specific user
 export const getMessages = async (req, res) => {
   try {
@@ -131,17 +186,8 @@ export const getMessages = async (req, res) => {
       .sort({ createdAt: 1 }) // Oldest first
       .lean();
 
-    // Optional: Mark messages as read
-    await Message.updateMany(
-      {
-        senderId: otherUserId,
-        receiverId: myId,
-        read: false,
-      },
-      {
-        $set: { read: true },
-      }
-    );
+    // ✅ Don't mark as read here - let socket handler do it
+    // This prevents race conditions and duplicate logic
 
     res.status(200).json({
       success: true,

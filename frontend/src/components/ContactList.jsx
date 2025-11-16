@@ -1,3 +1,4 @@
+// frontend/src/components/ContactList.jsx
 import { useMessages } from "../context/MessageContext";
 
 const ContactList = ({ onClose }) => {
